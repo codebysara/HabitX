@@ -1,31 +1,21 @@
-import java.util.Scanner;
+mport java.util.Scanner;
 
 /**
  * HABITX: A Rule-Based Student Habit Analysis System
- * Uses Fundamental Java Programming Concepts (Semester 1 Syllabus)
- *
- * Core Concepts Used:
- * - Classes and Objects (Unit 7, 8)
- * - Constructors (Unit 9)
- * - Methods and Method Overloading (Unit 7, 8)
- * - Arrays and Array of Objects (Unit 5, 8)
- *
- * - Decision Making (if-else, switch) (Unit 3)
- * - Looping Constructs (Unit 4)
- * - Scanner Class (Unit 2)
- * - this and static keywords (Unit 9)
+ * Enhanced with Inheritance, Polymorphism, and Validation
  */
 
-// Habit class representing each habit dimension
-class Habit {
+// Base class for all habits (for inheritance)
+class BaseHabit {
 
-    private String name;
-    private int score;
-    private static final int MIN_SCORE = 0;
-    private static final int MAX_SCORE = 100;
+
+    String name;
+    int score;
+    static final int MIN_SCORE = 0;
+    static final int MAX_SCORE = 100;
 
     // Parameterized Constructor
-    public Habit(String name, int initialScore) {
+    public BaseHabit(String name, int initialScore) {
         this.name = name;
         this.score = initialScore;
     }
@@ -50,7 +40,7 @@ class Habit {
         return score;
     }
 
-    // Method to determine habit status
+    // Method to determine habit status based on score
     public String getStatus() {
         if (score >= 80) {
             return "Excellent";
@@ -65,29 +55,88 @@ class Habit {
         }
     }
 
-    // Method to display habit details
+    // Method overloading (Static Polymorphism) - display with different parameters
     public void displayHabit() {
-        System.out.println(name + ": " + score + "/100 - Status: " + getStatus());
+        System.out.printf("%-25s : %3d/100 (%s)\n", name, score, getStatus());
+    }
+
+    // Overloaded method - display with custom format
+    public void displayHabit(boolean detailed) {
+        if (detailed) {
+            System.out.printf("%-25s : %3d/100 (%s) [Min: %d, Max: %d]\n",
+                    name, score, getStatus(), MIN_SCORE, MAX_SCORE);
+        } else {
+            displayHabit();
+        }
     }
 }
 
-// Scenario class representing decision-making situations
-class Scenario {
-    private String description;
-    private String[] options;
-    private int[][] impacts; // impact[optionIndex][habitIndex]
+// Habit class extending BaseHabit (Inheritance)
+class Habit extends BaseHabit {
 
-    // Parameterized Constructor
+    // Constructor
+    public Habit(String name, int initialScore) {
+        super(name, initialScore);
+    }
+
+    // Method overriding (Runtime Polymorphism)
+    @Override
+    public String getStatus() {
+        // Enhanced status with emojis
+        if (score >= 80) {
+            return "Excellent ⭐";
+        } else if (score >= 60) {
+            return "Good ✓";
+        } else if (score >= 40) {
+            return "Average →";
+        } else if (score >= 20) {
+            return "Poor ⚠";
+        } else {
+            return "Critical ❌";
+        }
+    }
+}
+
+// Specialized habit types (Inheritance demonstration)
+class StudyHabit extends Habit {
+    public StudyHabit(int initialScore) {
+        super("Study Discipline", initialScore);
+    }
+}
+
+class FocusHabit extends Habit {
+    public FocusHabit(int initialScore) {
+        super("Focus and Attention", initialScore);
+    }
+}
+
+class HealthHabit extends Habit {
+    public HealthHabit(int initialScore) {
+        super("Health and Energy", initialScore);
+    }
+}
+
+class TimeManagementHabit extends Habit {
+    public TimeManagementHabit(int initialScore) {
+        super("Time Management", initialScore);
+    }
+}
+
+// Scenario class representing decision-making situations for each day
+class Scenario {
+    String description;
+    String[] options;
+    int[][] impacts;
+
     public Scenario(String description, String[] options, int[][] impacts) {
         this.description = description;
         this.options = options;
         this.impacts = impacts;
     }
 
-    // Method to display scenario
-    public void displayScenario(int scenarioNumber) {
+    public void displayScenario(int dayNumber) {
         System.out.println("\n" + "=".repeat(60));
-        System.out.println("SCENARIO " + scenarioNumber);
+        System.out.println("DAY " + dayNumber);
         System.out.println("=".repeat(60));
         System.out.println(description);
         System.out.println("\nYour Options:");
@@ -96,72 +145,151 @@ class Scenario {
         }
     }
 
-    // Method to get impacts for a choice
     public int[] getImpacts(int choice) {
         if (choice >= 0 && choice < impacts.length) {
             return impacts[choice];
         }
-        return new int[4]; // return zero impacts if invalid
+        return new int[4];
     }
 
-    // Method to get number of options
     public int getOptionCount() {
         return options.length;
+    }
+
+    public boolean isPositiveChoice(int choice) {
+        if (choice >= 0 && choice < impacts.length) {
+            int[] impact = impacts[choice];
+            for (int i = 0; i < impact.length; i++) {
+                if (impact[i] > 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }
 
 // Main HABITX System Class
-public class HABITX {
-    private Habit[] habits;
-    private Scenario[] scenarios;
-    private Scanner scanner;
-    private static final int HABIT_COUNT = 4;
+class HABITX {
+    Habit[] habits;
+    Scenario[] scenarios;
+    Scanner scanner;
+    static final int HABIT_COUNT = 4;
+    int totalDays;
+    int currentStreak;
+    int longestStreak;
 
-    // Constructor to initialize the system
     public HABITX() {
         scanner = new Scanner(System.in);
+        currentStreak = 0;
+        longestStreak = 0;
         initializeHabits();
-        initializeScenarios();
+    }
+    boolean dataAvailable = false;
+    enum UserRole {
+        STUDENT,
+        MENTOR
+    }
+    UserRole role;
+
+    public void selectRole() {
+        System.out.println("Select role:");
+        System.out.println("1. Student");
+        System.out.println("2. Mentor");
+
+        int choice = getValidatedIntInput(1, 2, "Enter choice: ");
+        role = (choice == 1) ? UserRole.STUDENT : UserRole.MENTOR;
+    }
+    public void mentorView() {
+        if (!dataAvailable) {
+            System.out.println("No student data available yet.");
+            System.out.println("Please wait until the student completes the analysis.");
+            return;
+        }
+
+        System.out.println("\n===== MENTOR VIEW MODE =====");
+        generateFinalVerdict();
     }
 
-    // Method to initialize habit objects
-    private void initializeHabits() {
+    // Using specialized habit classes (Inheritance)
+    public void initializeHabits() {
         habits = new Habit[HABIT_COUNT];
-        habits[0] = new Habit("Study Discipline", 50);
-        habits[1] = new Habit("Focus and Attention", 50);
-        habits[2] = new Habit("Health and Energy", 50);
-        habits[3] = new Habit("Time Management", 50);
+        habits[0] = new StudyHabit(50);
+        habits[1] = new FocusHabit(50);
+        habits[2] = new HealthHabit(50);
+        habits[3] = new TimeManagementHabit(50);
     }
 
-    // Method to initialize all scenarios
-    private void initializeScenarios() {
-        scenarios = new Scenario[10];
+    // Input validation method with boundary checking
+    int getValidatedIntInput(int min, int max, String prompt) {
+        int value = -1;
+        boolean valid = false;
 
-        // Scenario 1: Morning Routine
+        while (!valid) {
+            System.out.print(prompt);
+
+            if (scanner.hasNextInt()) {
+                value = scanner.nextInt();
+                if (value >= min && value <= max) {
+                    valid = true;
+                } else {
+                    System.out.println("Invalid input. Please enter a number between " + min + " and " + max + ".");
+                }
+            } else {
+                System.out.println("Invalid input. Please enter a valid number.");
+                scanner.next();
+            }
+        }
+        return value;
+    }
+
+    public void selectDuration() {
+        System.out.println("\n" + "=".repeat(60));
+        System.out.println("SELECT ANALYSIS DURATION");
+        System.out.println("=".repeat(60));
+        System.out.println("Enter the number of days you want to track your habits:");
+        System.out.println("(You can choose any number from 1 to 100 days)");
+        System.out.println("\nSuggested durations:");
+        System.out.println("  - 7 days (1 week)");
+        System.out.println("  - 14 days (2 weeks)");
+        System.out.println("  - 21 days (habit formation period)");
+        System.out.println("  - 30 days (1 month)");
+
+        totalDays = getValidatedIntInput(1, 100, "\nEnter number of days (1-100): ");
+
+        System.out.println("\nYou selected: " + totalDays + " day(s)");
+        if (totalDays > 7) {
+            System.out.println("Note: The system will cycle through 7 base scenarios.");
+        }
+        System.out.println("Your habit tracking journey begins now!");
+    }
+
+    public void initializeScenarios() {
+        scenarios = new Scenario[7];
+
         scenarios[0] = new Scenario(
-                "It's 7:00 AM. Your first class starts at 9:00 AM.\nWhat do you do?",
+                "It is 7:00 AM. Your first class starts at 9:00 AM.\nHow do you begin your day?",
                 new String[] {
-                        "Wake up immediately, exercise, and have breakfast",
+                        "Wake up immediately, exercise, and have a proper breakfast",
                         "Snooze alarm and wake up at 8:30 AM, skip breakfast",
-                        "Wake up at 8:00 AM, quick shower and leave",
-                        "Continue sleeping, skip class"
+                        "Wake up at 8:00 AM, take a quick shower and leave",
+                        "Continue sleeping and skip the morning class"
                 },
                 new int[][] {
-                        {5, 5, 10, 5},   // Option 1 impacts
-                        {-5, -5, -10, -5}, // Option 2 impacts
-                        {0, 0, -5, 0},     // Option 3 impacts
-                        {-15, -10, -5, -15} // Option 4 impacts
+                        {5, 5, 10, 5},
+                        {-5, -5, -10, -5},
+                        {0, 0, -5, 0},
+                        {-15, -10, -5, -15}
                 }
         );
 
-        // Scenario 2: Class Attention
         scenarios[1] = new Scenario(
-                "During lecture, your phone buzzes with social media notifications.\nWhat do you do?",
+                "During lecture, your phone buzzes with multiple social media notifications.\nHow do you respond?",
                 new String[] {
-                        "Ignore phone and focus on lecture, take notes",
-                        "Quickly check phone and return to lecture",
-                        "Spend time on phone, partially listen",
-                        "Use phone throughout class"
+                        "Keep phone in bag, focus on lecture and take notes",
+                        "Quickly glance at phone and return attention to lecture",
+                        "Check phone periodically while partially listening",
+                        "Engage with phone throughout the class session"
                 },
                 new int[][] {
                         {10, 10, 0, 5},
@@ -171,14 +299,13 @@ public class HABITX {
                 }
         );
 
-        // Scenario 3: Assignment Deadline
         scenarios[2] = new Scenario(
-                "You have an assignment due in 3 days. When do you start?",
+                "You receive an assignment with a deadline of three days from now.\nWhen do you begin working on it?",
                 new String[] {
-                        "Start today, work systematically each day",
-                        "Start tomorrow, work with breaks",
-                        "Start the night before deadline",
-                        "Ask friend for their work to copy"
+                        "Start today and work systematically over three days",
+                        "Begin tomorrow with planned breaks",
+                        "Start the night before the deadline",
+                        "Request a peer's completed work to replicate"
                 },
                 new int[][] {
                         {15, 5, 5, 15},
@@ -188,14 +315,13 @@ public class HABITX {
                 }
         );
 
-        // Scenario 4: Study Group
         scenarios[3] = new Scenario(
-                "Friends invite you to a study group for tomorrow's test.\nWhat do you do?",
+                "Friends invite you to join a study group session for tomorrow's test.\nWhat is your response?",
                 new String[] {
-                        "Join and actively participate, help others",
-                        "Join but mostly learn from others",
-                        "Decline politely, study alone at home",
-                        "Decline and watch movies instead"
+                        "Participate actively and contribute to group learning",
+                        "Attend primarily to benefit from others' explanations",
+                        "Decline respectfully and study independently at home",
+                        "Decline and spend time on entertainment instead"
                 },
                 new int[][] {
                         {10, 5, 0, 10},
@@ -205,14 +331,13 @@ public class HABITX {
                 }
         );
 
-        // Scenario 5: Late Night Habits
         scenarios[4] = new Scenario(
-                "It's 11:00 PM. You have class at 9:00 AM tomorrow.\nWhat do you do?",
+                "It is 11:00 PM. You have classes scheduled at 9:00 AM tomorrow.\nHow do you utilize this time?",
                 new String[] {
-                        "Sleep early after reviewing notes briefly",
-                        "Watch one episode of series, then sleep",
-                        "Study until 2:00 AM for tomorrow's class",
-                        "Stay up all night gaming/browsing"
+                        "Sleep early after brief review of tomorrow's topics",
+                        "Watch one episode of a series before sleeping",
+                        "Study intensively until 2:00 AM for tomorrow's class",
+                        "Remain awake throughout the night for gaming or browsing"
                 },
                 new int[][] {
                         {5, 5, 10, 5},
@@ -222,48 +347,13 @@ public class HABITX {
                 }
         );
 
-        // Scenario 6: Weekend Planning
         scenarios[5] = new Scenario(
-                "It's Friday evening. How do you plan your weekend?",
+                "While studying, you experience a strong urge to check social media.\nHow do you manage this distraction?",
                 new String[] {
-                        "Balance: study sessions + relaxation + exercise",
-                        "Focus mostly on pending coursework",
-                        "Party and socialize, study Sunday night",
-                        "No planning, go with the flow"
-                },
-                new int[][] {
-                        {10, 5, 10, 15},
-                        {10, 10, -5, 5},
-                        {-5, -10, 0, -10},
-                        {-10, -5, 0, -15}
-                }
-        );
-
-        // Scenario 7: Meal Choices
-        scenarios[6] = new Scenario(
-                "You're hungry between classes. What do you eat?",
-                new String[] {
-                        "Healthy snack you prepared at home",
-                        "Cafeteria balanced meal",
-                        "Quick junk food from vendor",
-                        "Skip meal, eat heavy dinner later"
-                },
-                new int[][] {
-                        {0, 5, 10, 5},
-                        {0, 0, 5, 0},
-                        {0, -5, -10, 0},
-                        {0, -5, -10, -5}
-                }
-        );
-
-        // Scenario 8: Distraction Management
-        scenarios[7] = new Scenario(
-                "While studying, you feel the urge to check social media.\nWhat do you do?",
-                new String[] {
-                        "Use app blocker, stay focused for study session",
-                        "Check once every 30 minutes as break",
-                        "Keep phone nearby, check frequently",
-                        "Give in, scroll for hours"
+                        "Use application blocker and maintain focus throughout session",
+                        "Check once every thirty minutes as a scheduled break",
+                        "Keep phone accessible and check frequently",
+                        "Yield to distraction and browse for extended duration"
                 },
                 new int[][] {
                         {10, 15, 0, 10},
@@ -273,101 +363,116 @@ public class HABITX {
                 }
         );
 
-        // Scenario 9: Exam Preparation
-        scenarios[8] = new Scenario(
-                "Exams are in 2 weeks. How do you prepare?",
+        scenarios[6] = new Scenario(
+                "It is the end of the week. Upcoming tests are scheduled in two weeks.\nHow do you prepare and plan ahead?",
                 new String[] {
-                        "Create study schedule, start systematic revision",
-                        "Study important topics, practice problems",
-                        "Rely on last week intensive study",
-                        "Depend on luck and previous semester notes"
+                        "Create detailed study schedule and begin systematic revision",
+                        "Identify important topics and practice problem-solving",
+                        "Plan to intensively study during the final week only",
+                        "Rely on previous notes without structured preparation"
                 },
                 new int[][] {
                         {20, 15, 5, 20},
                         {10, 5, 0, 10},
-                        {-5, -10, -10, -10},
+                        {-5, -10, -5, -10},
                         {-20, -15, 0, -20}
                 }
         );
-
-        // Scenario 10: Self-Care
-        scenarios[9] = new Scenario(
-                "You're feeling stressed and overwhelmed. What do you do?",
-                new String[] {
-                        "Take a break, exercise, talk to someone supportive",
-                        "Push through, keep working despite stress",
-                        "Procrastinate and avoid responsibilities",
-                        "Ignore stress, continue unhealthy patterns"
-                },
-                new int[][] {
-                        {5, 10, 15, 5},
-                        {5, -5, -10, 5},
-                        {-10, -10, -5, -15},
-                        {-15, -10, -15, -10}
-                }
-        );
     }
 
-    // Method to display welcome message
-    private void displayWelcome() {
+    public void displayWelcome() {
         System.out.println("\n" + "=".repeat(60));
-        System.out.println("          WELCOME TO HABITX");
-        System.out.println("    Student Habit Analysis System");
+        System.out.println("                    HABITX");
+        System.out.println("          Student Habit Analysis System");
         System.out.println("=".repeat(60));
-        System.out.println("\nThis system will analyze your habits through");
-        System.out.println("realistic decision-making scenarios.");
-        System.out.println("\nWe track four key habit dimensions:");
-        System.out.println("1. Study Discipline");
-        System.out.println("2. Focus and Attention");
-        System.out.println("3. Health and Energy");
-        System.out.println("4. Time Management");
-        System.out.println("\nYour choices will impact these habit scores.");
-        System.out.println("Make decisions wisely!\n");
+        System.out.println("\nThis system analyzes student habits through decision-making");
+        System.out.println("scenarios over a customizable period.");
+        System.out.println("\nFour habit dimensions are tracked:");
+        System.out.println("  1. Study Discipline");
+        System.out.println("  2. Focus and Attention");
+        System.out.println("  3. Health and Energy");
+        System.out.println("  4. Time Management");
+        System.out.println("\nEach decision impacts these habit scores.");
+        System.out.println("Maintain positive streaks for motivational rewards!");
+        System.out.println("=".repeat(60));
     }
 
-    // Method to get valid user choice
-    private int getUserChoice(int maxOptions) {
-        int choice = -1;
-        boolean valid = false;
-
-        while (!valid) {
-            System.out.print("\nEnter your choice (1-" + maxOptions + "): ");
-            try {
-                choice = scanner.nextInt();
-                if (choice >= 1 && choice <= maxOptions) {
-                    valid = true;
-                } else {
-                    System.out.println("Invalid choice! Please enter a number between 1 and " + maxOptions);
-                }
-            } catch (Exception e) {
-                System.out.println("Invalid input! Please enter a number.");
-                scanner.next(); // clear invalid input
-            }
-        }
-
-        return choice - 1; // return 0-indexed choice
+    // Validated user choice with boundary checking
+    public int getUserChoice(int maxOptions) {
+        return getValidatedIntInput(1, maxOptions, "\nEnter your choice (1-" + maxOptions + "): ") - 1;
     }
 
-    // Method to apply impacts to habits
-    private void applyImpacts(int[] impacts) {
+    public void applyImpacts(int[] impacts) {
         for (int i = 0; i < HABIT_COUNT; i++) {
             habits[i].updateScore(impacts[i]);
         }
     }
 
-    // Method to display current habit status
-    private void displayHabitStatus() {
-        System.out.println("\n" + "-".repeat(60));
-        System.out.println("CURRENT HABIT STATUS");
-        System.out.println("-".repeat(60));
-        for (int i = 0; i < HABIT_COUNT; i++) {
-            habits[i].displayHabit();
+    public void updateStreak(boolean isPositive) {
+        if (isPositive) {
+            currentStreak++;
+            if (currentStreak > longestStreak) {
+                longestStreak = currentStreak;
+            }
+        } else {
+            currentStreak = 0;
         }
+    }
+
+    public void displayStreakStatus() {
+        System.out.println("\n" + "-".repeat(60));
+
+        if (currentStreak >= 3) {
+            System.out.println("🔥 STREAK ACTIVE: " + currentStreak + " consecutive positive days! 🔥");
+
+            if (currentStreak == 3) {
+                System.out.println("Great start! You've begun building a positive habit streak!");
+            } else if (currentStreak >= 5 && currentStreak < 7) {
+                System.out.println("Fantastic! Your consistency is paying off. Keep going!");
+            } else if (currentStreak >= 7) {
+                System.out.println("AMAZING! One week streak! You're a habit champion!");
+            }
+
+            System.out.println("Longest Streak: " + longestStreak + " days");
+        } else if (currentStreak > 0) {
+            System.out.println("Current positive responses: " + currentStreak + " day(s)");
+            System.out.println("Keep making positive choices to start a streak! (3+ days needed)");
+        } else {
+            System.out.println("⚠️  STREAK BROKEN!");
+            System.out.println("Your previous streak has ended. Start fresh with positive choices!");
+            if (longestStreak > 0) {
+                System.out.println("Your longest streak was: " + longestStreak + " days");
+            }
+        }
+
         System.out.println("-".repeat(60));
     }
 
-    // Method to calculate average score
-    private double calculateAverageScore() {
+    public void displayCurrentAnalysis(int dayNumber) {
+        System.out.println("\n" + "=".repeat(60));
+        System.out.println("CURRENT HABIT ANALYSIS - DAY " + dayNumber);
+        System.out.println("=".repeat(60));
+
+        System.out.println("\nCurrent Habit Scores:");
+        System.out.println("-".repeat(60));
+        for (int i = 0; i < HABIT_COUNT; i++) {
+            habits[i].displayHabit(); // Runtime polymorphism - calls overridden method
+        }
+        System.out.println("-".repeat(60));
+
+        double avgScore = calculateAverageScore();
+        String overallGrade = getOverallGrade(avgScore);
+
+        System.out.println("\nCurrent Performance:");
+        System.out.printf("Average Score : %.2f/100\n", avgScore);
+        System.out.println("Current Grade : " + overallGrade);
+
+        displayStreakStatus();
+
+        System.out.println("=".repeat(60));
+    }
+
+    public double calculateAverageScore() {
         int total = 0;
         for (int i = 0; i < HABIT_COUNT; i++) {
             total += habits[i].getScore();
@@ -375,48 +480,21 @@ public class HABITX {
         return (double) total / HABIT_COUNT;
     }
 
-    // Method to generate final evaluation
-    private void generateFinalEvaluation() {
-        System.out.println("\n" + "=".repeat(60));
-        System.out.println("          FINAL EVALUATION");
-        System.out.println("=".repeat(60));
-
-        displayHabitStatus();
-
-        double avgScore = calculateAverageScore();
-        System.out.println("\nOverall Average Score: " + String.format("%.2f", avgScore) + "/100");
-
-        String overallStatus;
+    public String getOverallGrade(double avgScore) {
         if (avgScore >= 80) {
-            overallStatus = "Excellent";
+            return "Excellent";
         } else if (avgScore >= 60) {
-            overallStatus = "Good";
+            return "Good";
         } else if (avgScore >= 40) {
-            overallStatus = "Average";
+            return "Average";
         } else if (avgScore >= 20) {
-            overallStatus = "Poor";
+            return "Poor";
         } else {
-            overallStatus = "Critical";
+            return "Critical";
         }
-
-        System.out.println("Overall Status: " + overallStatus);
-
-        System.out.println("\n" + "=".repeat(60));
-        System.out.println("PERSONALIZED RECOMMENDATIONS");
-        System.out.println("=".repeat(60));
-
-        // Generate recommendations based on weakest habits
-        generateRecommendations();
-
-        System.out.println("\n" + "=".repeat(60));
-        System.out.println("Thank you for using HABITX!");
-        System.out.println("Remember: Small daily decisions create lasting habits.");
-        System.out.println("=".repeat(60));
     }
 
-    // Method to generate recommendations
-    private void generateRecommendations() {
-        // Find weakest habit
+    public int findWeakestHabit() {
         int minScore = habits[0].getScore();
         int weakestIndex = 0;
 
@@ -427,86 +505,180 @@ public class HABITX {
             }
         }
 
-        System.out.println("\nArea needing most attention: " + habits[weakestIndex].getName());
-
-        // Provide specific recommendations using switch
-        switch (weakestIndex) {
-            case 0: // Study Discipline
-                System.out.println("\nRecommendations for Study Discipline:");
-                System.out.println("• Create a fixed daily study schedule");
-                System.out.println("• Start assignments early, avoid last-minute work");
-                System.out.println("• Set specific, achievable study goals each day");
-                System.out.println("• Find a dedicated study space free from distractions");
-                break;
-
-            case 1: // Focus and Attention
-                System.out.println("\nRecommendations for Focus and Attention:");
-                System.out.println("• Use Pomodoro technique (25 min focus, 5 min break)");
-                System.out.println("• Keep phone in another room while studying");
-                System.out.println("• Use app blockers during study sessions");
-                System.out.println("• Practice mindfulness or meditation exercises");
-                break;
-
-            case 2: // Health and Energy
-                System.out.println("\nRecommendations for Health and Energy:");
-                System.out.println("• Maintain regular sleep schedule (7-8 hours)");
-                System.out.println("• Exercise at least 30 minutes daily");
-                System.out.println("• Eat balanced meals, avoid excessive junk food");
-                System.out.println("• Stay hydrated throughout the day");
-                break;
-
-            case 3: // Time Management
-                System.out.println("\nRecommendations for Time Management:");
-                System.out.println("• Use a planner or calendar app for all tasks");
-                System.out.println("• Prioritize tasks using urgent/important matrix");
-                System.out.println("• Break large tasks into smaller, manageable steps");
-                System.out.println("• Avoid procrastination by starting tasks immediately");
-                break;
-        }
-
-        // General recommendations
-        System.out.println("\nGeneral Tips:");
-        System.out.println("• Review and reflect on your habits weekly");
-        System.out.println("• Celebrate small improvements consistently");
-        System.out.println("• Seek help from mentors or counselors when needed");
+        return weakestIndex;
     }
 
-    // Main method to run the system
-    public void run() {
+    public void generateFinalVerdict() {
+        System.out.println("\n" + "=".repeat(60));
+        System.out.println("          FINAL EVALUATION - DAY " + totalDays);
+        System.out.println("=".repeat(60));
+
+        System.out.println("\nFINAL HABIT SUMMARY:");
+        System.out.println("-".repeat(60));
+        for (int i = 0; i < HABIT_COUNT; i++) {
+            habits[i].displayHabit();
+        }
+        System.out.println("-".repeat(60));
+
+        double avgScore = calculateAverageScore();
+        String overallGrade = getOverallGrade(avgScore);
+
+        System.out.println("\nOVERALL HABIT GRADE:");
+        System.out.println("-".repeat(60));
+        System.out.printf("Average Score : %.2f/100\n", avgScore);
+        System.out.println("Overall Grade : " + overallGrade);
+        System.out.println("-".repeat(60));
+
+        System.out.println("\nSTREAK STATISTICS:");
+        System.out.println("-".repeat(60));
+        System.out.println("Final Streak: " + currentStreak + " days");
+        System.out.println("Longest Streak: " + longestStreak + " days");
+        System.out.println("-".repeat(60));
+
+        generateFinalSuggestion();
+        generateCompoundSuggestion();
+
+        System.out.println("\n" + "=".repeat(60));
+        System.out.println("End of HABITX Analysis");
+        System.out.println("=".repeat(60));
+    }
+
+    public void generateFinalSuggestion() {
+        int weakestIndex = findWeakestHabit();
+
+        System.out.println("\nFINAL SUGGESTION:");
+        System.out.println("-".repeat(60));
+        System.out.println("Area Requiring Attention: " + habits[weakestIndex].getName());
+        System.out.println();
+
+        switch (weakestIndex) {
+            case 0:
+                System.out.println("Your Study Discipline requires improvement.");
+                System.out.println("Establishing a consistent daily study routine and beginning");
+                System.out.println("assignments early will significantly enhance academic performance.");
+                break;
+            case 1:
+                System.out.println("Your Focus and Attention need strengthening.");
+                System.out.println("Minimize distractions during study sessions and practice");
+                System.out.println("concentration techniques to improve learning efficiency.");
+                break;
+            case 2:
+                System.out.println("Your Health and Energy levels require attention.");
+                System.out.println("Prioritize adequate sleep, regular exercise, and proper nutrition");
+                System.out.println("to sustain optimal cognitive and physical performance.");
+                break;
+            case 3:
+                System.out.println("Your Time Management needs improvement.");
+                System.out.println("Create structured schedules, set priorities, and avoid procrastination");
+                System.out.println("to maximize productivity and reduce last-minute stress.");
+                break;
+        }
+        System.out.println("-".repeat(60));
+    }
+
+    public void generateCompoundSuggestion() {
+        System.out.println("\nLONG-TERM IMPACT PROJECTION:");
+        System.out.println("-".repeat(60));
+
+        double avgScore = calculateAverageScore();
+
+        if (avgScore >= 70) {
+            System.out.println("Maintaining your current positive habits will compound over time,");
+            System.out.println("leading to consistent academic excellence, reduced stress, and");
+            System.out.println("improved overall well-being in the long term.");
+        } else if (avgScore >= 50) {
+            System.out.println("Small improvements in your daily choices will compound significantly.");
+            System.out.println("Over months and years, these incremental changes will transform");
+            System.out.println("your academic performance and personal development trajectory.");
+        } else {
+            System.out.println("Urgent intervention is recommended. Current habits, if continued,");
+            System.out.println("may lead to compounding negative effects on academic performance,");
+            System.out.println("health, and future opportunities. Immediate positive changes are crucial.");
+        }
+
+        System.out.println("-".repeat(60));
+    }
+
+    // Method with validation for proceed/analyze choice
+    public boolean askToProceedOrAnalyze() {
+        System.out.println("\nWhat would you like to do?");
+        System.out.println("1. Continue to next day");
+        System.out.println("2. View current analysis");
+
+        int choice = getValidatedIntInput(1, 2, "Enter your choice (1-2): ");
+        return choice == 1;
+    }
+
+
+    public void runSimulation() {
+
         displayWelcome();
+        selectDuration();
+        initializeScenarios();
 
-        System.out.println("\nStarting Initial Assessment...");
-        displayHabitStatus();
+        for (int day = 1; day <= totalDays; day++) {
+            int scenarioIndex = (day - 1) % 7;
+            Scenario currentScenario = scenarios[scenarioIndex];
 
-        System.out.print("\nPress Enter to begin scenarios...");
-        scanner.nextLine();
+            currentScenario.displayScenario(day);
+            int userChoice = getUserChoice(currentScenario.getOptionCount());
 
-        // Process all scenarios
-        for (int i = 0; i < scenarios.length; i++) {
-            scenarios[i].displayScenario(i + 1);
-            int choice = getUserChoice(scenarios[i].getOptionCount());
-            int[] impacts = scenarios[i].getImpacts(choice);
+            int[] impacts = currentScenario.getImpacts(userChoice);
             applyImpacts(impacts);
 
-            // Show intermediate status every 3 scenarios
-            if ((i + 1) % 3 == 0 && i != scenarios.length - 1) {
-                System.out.println("\n--- Intermediate Progress Report ---");
-                displayHabitStatus();
-                System.out.print("\nPress Enter to continue...");
-                scanner.nextLine();
-                scanner.nextLine();
+            boolean isPositive = currentScenario.isPositiveChoice(userChoice);
+            updateStreak(isPositive);
+
+            if (day < totalDays) {
+                boolean proceed = askToProceedOrAnalyze();
+                if (!proceed) {
+                    displayCurrentAnalysis(day);
+                }
             }
         }
 
-        // Generate final evaluation
-        generateFinalEvaluation();
+        generateFinalVerdict();
+        dataAvailable = true;
 
-        scanner.close();
     }
+}
 
-    // Main method - entry point
+// Main class
+class HabitXSystem {
     public static void main(String[] args) {
         HABITX system = new HABITX();
-        system.run();
+        system.runSimulation();
+
+        Scanner sc = new Scanner(System.in);
+        int choice = -1;
+        boolean valid = false;
+
+        System.out.println("\nDo you want to enter Mentor mode?");
+        System.out.println("1. Yes");
+        System.out.println("2. No");
+
+        while (!valid) {
+            System.out.print("Enter your choice (1-2): ");
+
+            if (sc.hasNextInt()) {
+                choice = sc.nextInt();
+                if (choice == 1 || choice == 2) {
+                    valid = true;
+                } else {
+                    System.out.println("Invalid choice. Please enter 1 or 2 only.");
+                }
+            } else {
+                System.out.println("Invalid input. Please enter a number.");
+                sc.next(); // clear invalid input
+            }
+        }
+
+        if (choice == 1) {
+            system.mentorView();
+        }
+
+
     }
+
+
 }
